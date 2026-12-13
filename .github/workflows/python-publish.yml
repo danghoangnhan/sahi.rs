@@ -106,7 +106,8 @@ jobs:
     name: Publish to PyPI
     needs: [build-wheels-linux, build-wheels-macos, build-wheels-windows, build-sdist]
     runs-on: ubuntu-latest
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    # GitHub pre-releases are not published to PyPI.
+    if: (github.event_name == 'release' && !github.event.release.prerelease) || (github.event_name == 'workflow_dispatch' && inputs.publish)
 
     permissions:
       id-token: write

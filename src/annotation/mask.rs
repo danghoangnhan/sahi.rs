@@ -446,7 +446,7 @@ fn fill_polygon(mask: &mut [bool], width: usize, height: usize, polygon: &Polygo
 /// Moore-neighbor algorithm (clockwise, "return to start" stopping), producing
 /// one ordered polygon ring per component.
 ///
-/// Limitations (see `docs/superpowers/specs/2026-06-01-mask-contour-tracing-design.md`):
+/// Limitations:
 /// outer contours only (holes are filled); vertices are at pixel centers, so a
 /// filled region's polygon is ~1px smaller than its pixel extent; components with
 /// fewer than 3 boundary points (isolated / 2-px specks) are dropped.
