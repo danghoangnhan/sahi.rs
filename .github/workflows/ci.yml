@@ -17,6 +17,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set up Python
+        # PyO3 0.23 supports Python 3.13 at most; ubuntu-latest ships 3.14.
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
@@ -53,6 +59,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set up Python
+        # PyO3 0.23 supports Python 3.13 at most; ubuntu-latest ships 3.14.
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
@@ -76,6 +88,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up Python
+        # PyO3 0.23 supports Python 3.13 at most; ubuntu-latest ships 3.14.
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -116,6 +134,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up Python
+        # PyO3 0.23 supports Python 3.13 at most; ubuntu-latest ships 3.14.
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Install Rust
         # Pinned: rustc 1.96 hits a rustdoc ICE documenting numpy 0.23's intra-doc
