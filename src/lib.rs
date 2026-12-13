@@ -38,6 +38,10 @@
 //! let detections = sahi.predict(&image_data, &model)?;
 //! ```
 
+// `as_chunks` needs Rust 1.88; `chunks_exact(2)` keeps older toolchains working.
+// `unknown_lints` covers Clippy versions that predate the lint.
+#![allow(unknown_lints, clippy::chunks_exact_to_as_chunks)]
+
 pub mod annotation;
 pub mod backend;
 mod combine;
