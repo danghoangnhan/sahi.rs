@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
 
@@ -41,6 +41,9 @@ jobs:
         uses: pantheongpu/setup-pantheonsim@ca87fe3143b29166822b923d6050945c5179408c # v0.1.5
         with:
           gpu: nvidia/h100
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
 
       # cudarc loads libcuda at run time, so the build needs no CUDA toolkit
       # and runs outside the simulator.
@@ -53,6 +56,7 @@ jobs:
       # These tests return early (and still pass) when no device or kernel is
       # found, so fail the step if any of them printed "Skipping".
       - name: Run the CUDA backend tests
+        shell: bash
         run: |
           vgpu run "$(cat test-bin.txt)" backend::cuda --nocapture --test-threads=1 2>&1 | tee test.log
           grep -q "Kernel loaded: true" test.log
