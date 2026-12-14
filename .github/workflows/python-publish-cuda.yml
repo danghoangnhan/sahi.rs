@@ -1,8 +1,9 @@
 name: Python Publish (CUDA)
 
+# Manual only, not run on releases: the wheels don't bundle ONNX Runtime's CUDA
+# provider library, the cu118 and cu124 builds are the same binary (ort only
+# provides CUDA 12), and PyPI rejects versions with a `+cu...` suffix.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       publish:
@@ -77,8 +78,7 @@ jobs:
     name: Publish CUDA wheels to PyPI
     needs: [build-cuda-wheels]
     runs-on: ubuntu-latest
-    # GitHub pre-releases are not published to PyPI.
-    if: (github.event_name == 'release' && !github.event.release.prerelease) || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    if: inputs.publish
 
     permissions:
       id-token: write
