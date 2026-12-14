@@ -17,11 +17,16 @@ env:
 jobs:
   build-wheels-linux:
     name: Build wheels (Linux ${{ matrix.target }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        target: [x86_64, aarch64]
+        include:
+          - os: ubuntu-latest
+            target: x86_64
+          # Native ARM runner: the cross image has no Python that maturin can find.
+          - os: ubuntu-24.04-arm
+            target: aarch64
 
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +38,7 @@ jobs:
           manylinux: manylinux_2_28
           # ort's build script downloads ONNX Runtime over TLS and needs OpenSSL headers.
           before-script-linux: dnf install -y openssl-devel perl-core
-          args: --release --features python,models -o dist
+          args: --release --features python,models -i python3.12 -o dist
 
       - name: Upload wheels
         uses: actions/upload-artifact@v4
@@ -48,13 +53,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-13
+          - os: macos-15-intel
             target: x86_64
           - os: macos-latest
             target: aarch64
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up Python
+        # PyO3 0.23 supports Python 3.13 at most; the runner default may be newer.
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Build wheels
         uses: PyO3/maturin-action@v1
@@ -75,9 +86,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set up Python
+        # PyO3 0.23 supports Python 3.13 at most; the runner default may be newer.
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Build wheels
         uses: PyO3/maturin-action@v1
         with:
+          # ort 2.0.0-rc.10 hardcodes Cargo's older build directory layout, which
+          # newer Cargo versions changed. Unpin after upgrading ort.
+          rust-toolchain: 1.92.0
           args: --release --features python,models -o dist
 
       - name: Upload wheels
@@ -147,7 +167,9 @@ jobs:
         include:
           - os: ubuntu-latest
             artifact: wheels-linux-x86_64
-          - os: macos-13
+          - os: ubuntu-24.04-arm
+            artifact: wheels-linux-aarch64
+          - os: macos-15-intel
             artifact: wheels-macos-x86_64
           - os: macos-latest
             artifact: wheels-macos-aarch64
@@ -169,11 +191,13 @@ jobs:
           path: dist
 
       - name: Install wheel
-        run: |
-          pip install numpy
-          pip install dist/*.whl
+        shell: bash
+        run: pip install dist/*.whl pytest pillow
 
       - name: Test import
         run: |
-          python -c "from sahi import Sahi, BoundingBox, Detection; print('Core import OK')"
-          python -c "from sahi import has_onnx; print(f'ONNX support: {has_onnx()}')"
+          python -c "from sahi_rs import Sahi, BoundingBox, Detection; print('Core import OK')"
+          python -c "from sahi_rs import YOLOv8Detector; print('ONNX support OK')"
+
+      - name: Run Python tests
+        run: pytest tests/python/ -v --tb=short
