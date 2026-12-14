@@ -1,8 +1,9 @@
 name: Python Publish (CUDA)
 
+# Manual only, not run on releases: the wheels don't bundle ONNX Runtime's CUDA
+# provider library, the cu118 and cu124 builds are the same binary (ort only
+# provides CUDA 12), and PyPI rejects versions with a `+cu...` suffix.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       publish:
@@ -42,38 +43,30 @@ jobs:
           apt-get install -y curl build-essential pkg-config libssl-dev
 
       - name: Install Python
+        # Ubuntu 22.04 has no python3.12 package.
         run: |
-          apt-get install -y python3.12 python3.12-venv python3.12-dev python3-pip
-          python3.12 -m pip install --upgrade pip
+          curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          $HOME/.local/bin/uv python install 3.12
 
       - name: Install Rust
+        # ort 2.0.0-rc.10 hardcodes Cargo's older build directory layout, which
+        # newer Cargo versions changed. Unpin after upgrading ort.
         run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.92.0
           echo "$HOME/.cargo/bin" >> $GITHUB_PATH
 
-      - name: Install maturin
-        run: python3.12 -m pip install maturin[patchelf]
+      - name: Add the CUDA suffix to the version
+        # Renaming the built wheel instead would leave its metadata with the old
+        # version, and pip rejects a wheel whose filename and metadata disagree.
+        run: |
+          sed -i 's/^version = "\(.*\)"$/version = "\1+${{ matrix.cuda_suffix }}"/' pyproject.toml
+          grep -x 'version = ".*+${{ matrix.cuda_suffix }}"' pyproject.toml
 
       - name: Build CUDA wheel
         run: |
-          source $HOME/.cargo/env
-          maturin build --release --features python,models-cuda -o dist
-        env:
-          CUDA_VERSION: ${{ matrix.cuda }}
-
-      - name: Rename wheel with CUDA suffix
-        run: |
-          cd dist
-          for f in *.whl; do
-            # Add CUDA version suffix to wheel name
-            # e.g., sahi_rs-0.1.0-cp312-...-linux_x86_64.whl
-            # becomes sahi_rs-0.1.0+cu124-cp312-...-linux_x86_64.whl
-            newname=$(echo "$f" | sed "s/\(-[0-9]\+\.[0-9]\+\.[0-9]\+\)-/\1+${{ matrix.cuda_suffix }}-/")
-            if [ "$f" != "$newname" ]; then
-              mv "$f" "$newname"
-              echo "Renamed: $f -> $newname"
-            fi
-          done
+          uvx 'maturin[patchelf]' build --release --features python,models-cuda -i "$(uv python find 3.12)" -o dist
+          ls -la dist
 
       - name: Upload CUDA wheels
         uses: actions/upload-artifact@v4
@@ -85,8 +78,7 @@ jobs:
     name: Publish CUDA wheels to PyPI
     needs: [build-cuda-wheels]
     runs-on: ubuntu-latest
-    # GitHub pre-releases are not published to PyPI.
-    if: (github.event_name == 'release' && !github.event.release.prerelease) || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    if: inputs.publish
 
     permissions:
       id-token: write
@@ -128,10 +120,9 @@ jobs:
 
       - name: Install wheel
         run: |
-          pip install numpy
           pip install dist/*.whl
 
       - name: Test import
         run: |
-          python -c "from sahi import Sahi, BoundingBox, Detection; print('Core import OK')"
-          python -c "from sahi import has_onnx, has_cuda; print(f'ONNX: {has_onnx()}, CUDA build: True')"
+          python -c "from sahi_rs import Sahi, BoundingBox, Detection; print('Core import OK')"
+          python -c "from sahi_rs import YOLOv8Detector; print('ONNX support OK')"
