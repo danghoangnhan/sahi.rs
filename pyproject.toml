@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "sahi-rs"
-version = "0.1.0"
+version = "0.1.0.dev0"
 description = "Fast SAHI (Slicing Aided Hyper Inference) implementation in Rust"
 readme = "README.md"
 license = { text = "MIT" }

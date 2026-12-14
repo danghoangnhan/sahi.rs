@@ -31,6 +31,8 @@ jobs:
         with:
           target: ${{ matrix.target }}
           manylinux: manylinux_2_28
+          # ort's build script downloads ONNX Runtime over TLS and needs OpenSSL headers.
+          before-script-linux: dnf install -y openssl-devel perl-core
           args: --release --features python,models -o dist
 
       - name: Upload wheels
@@ -106,7 +108,8 @@ jobs:
     name: Publish to PyPI
     needs: [build-wheels-linux, build-wheels-macos, build-wheels-windows, build-sdist]
     runs-on: ubuntu-latest
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    # GitHub pre-releases are not published to PyPI.
+    if: (github.event_name == 'release' && !github.event.release.prerelease) || (github.event_name == 'workflow_dispatch' && inputs.publish)
 
     permissions:
       id-token: write
