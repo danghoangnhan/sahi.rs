@@ -31,6 +31,8 @@ jobs:
         with:
           target: ${{ matrix.target }}
           manylinux: manylinux_2_28
+          # ort's build script downloads ONNX Runtime over TLS and needs OpenSSL headers.
+          before-script-linux: dnf install -y openssl-devel perl-core
           args: --release --features python,models -o dist
 
       - name: Upload wheels
